@@ -44,6 +44,7 @@ export default function ContactPage() {
     const email = emailInput ?? user?.email ?? '';
     const [subject, setSubject] = useState('');
     const [message, setMessage] = useState('');
+    const [consent, setConsent] = useState(false);
 
     // États UI
     const [errors, setErrors] = useState({});
@@ -87,6 +88,10 @@ export default function ContactPage() {
             newErrors.message = "Сообщение не может превышать 2000 символов.";
         }
 
+        if (!consent) {
+            newErrors.consent = "Необходимо согласие на обработку персональных данных";
+        }
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -111,7 +116,7 @@ export default function ContactPage() {
             const response = await fetch('/api/contact', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, subject, message }),
+                body: JSON.stringify({ name, email, subject, message, consent }),
             });
 
             if (!response.ok) {
@@ -124,6 +129,7 @@ export default function ContactPage() {
             });
             setSubject('');
             setMessage('');
+            setConsent(false);
 
             // Si non connecté, reset aussi nom et email
             if (!user) {
@@ -221,6 +227,27 @@ export default function ContactPage() {
                                     </div>
                                 </div>
 
+                                {/* Согласие на обработку ПДн (152-ФЗ) */}
+                                <div className="space-y-1">
+                                    <label className="flex items-start gap-2 text-sm text-gray-600 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            id="contact-consent"
+                                            checked={consent}
+                                            onChange={e => setConsent(e.target.checked)}
+                                            className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
+                                        />
+                                        <span>
+                                            Я даю согласие на обработку персональных данных в соответствии с{' '}
+                                            <Link href="/mentions-legales#privacy" className="text-indigo-600 underline hover:text-indigo-700">
+                                                Политикой обработки персональных данных
+                                            </Link>
+                                            .
+                                        </span>
+                                    </label>
+                                    {errors.consent && <p className="text-red-500 text-sm">{errors.consent}</p>}
+                                </div>
+
                                 {/* Bouton Submit */}
                                 <Button type="submit" disabled={isSubmitting} className="w-full">
                                     {isSubmitting ? (
@@ -302,8 +329,8 @@ export default function ContactPage() {
                     {/* Lien Mentions légales */}
                     <Card className="bg-gray-50 border-0">
                         <CardContent className="p-6">
-                            <p className="text-gray-600 text-sm mb-3">{"\n                                Отправляя эту форму, вы соглашаетесь с тем, что ваши данные будут обработаны\n                                в соответствии с нашей политикой конфиденциальности.\n                            "}</p>
-                            <Link href="/mentions-legales" className="text-indigo-600 text-sm hover:underline">{"\n                                См. юридические уведомления →\n                            "}</Link>
+                            <p className="text-gray-600 text-sm mb-3">{"\n                                Обработка персональных данных осуществляется только при наличии вашего явного согласия\n                                в соответствии с нашей политикой обработки персональных данных.\n                            "}</p>
+                            <Link href="/mentions-legales#privacy" className="text-indigo-600 text-sm hover:underline">{"\n                                Политика обработки персональных данных →\n                            "}</Link>
                         </CardContent>
                     </Card>
                 </div>

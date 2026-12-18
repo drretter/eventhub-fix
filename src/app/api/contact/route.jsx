@@ -46,7 +46,7 @@ export async function POST(request) {
     try {
         // Extraction des données du body
         const body = await request.json();
-        const { name, email, subject, message } = body;
+        const { name, email, subject, message, consent } = body;
 
         // ==================== VALIDATION ====================
         const errors = [];
@@ -71,6 +71,10 @@ export async function POST(request) {
             errors.push("Сообщение не может превышать 2000 символов.");
         }
 
+        if (consent !== true) {
+            errors.push("Необходимо согласие на обработку персональных данных");
+        }
+
         // Si erreurs de validation, retourner 400
         if (errors.length > 0) {
             return NextResponse.json(
@@ -89,6 +93,8 @@ export async function POST(request) {
             email: email.trim().toLowerCase(),
             subject: subject.trim(),
             message: message.trim(),
+            consent: true,
+            consentAt: new Date().toISOString(),
             createdAt: new Date().toISOString(),
             status: 'new', // new, read, replied, archived
         };

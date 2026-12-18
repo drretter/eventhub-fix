@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { X } from 'lucide-react';
 
 export default function FeedbackPrompt() {
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [consent, setConsent] = useState(false);
 
     useEffect(() => {
         if (sessionStorage.getItem('feedback-dismissed')) return;
@@ -21,6 +23,10 @@ export default function FeedbackPrompt() {
 
     async function submit(event) {
         event.preventDefault();
+        if (!consent) {
+            setError('Необходимо дать согласие на обработку персональных данных.');
+            return;
+        }
         setSaving(true);
         setError('');
         const values = new FormData(event.currentTarget);
@@ -33,6 +39,7 @@ export default function FeedbackPrompt() {
                     email: values.get('email'),
                     message: values.get('message'),
                     subject: 'Отзыв о сайте',
+                    consent: true,
                 }),
             });
             if (!response.ok) throw new Error('Не удалось сохранить отзыв. Проверьте поля и попробуйте ещё раз.');
@@ -47,7 +54,7 @@ export default function FeedbackPrompt() {
     if (!open) return null;
 
     return (
-        <aside aria-label="Отзыв о сайте" className="fixed bottom-4 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-gray-200 bg-white p-5 text-gray-900 shadow-2xl">
+        <aside aria-label="Отзыв о сайте" className="fixed bottom-4 right-4 z-50 max-h-[calc(100vh-2rem)] overflow-y-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-gray-200 bg-white p-5 text-gray-900 shadow-2xl">
             <button type="button" onClick={close} aria-label="Закрыть форму отзыва" className="absolute right-4 top-4 rounded p-1 text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-indigo-600"><X size={20} /></button>
             <h2 className="pr-8 text-lg font-bold">Как вам наш сайт?</h2>
             <p className="mt-1 text-sm text-gray-600">Поделитесь впечатлениями — это займёт всего минуту.</p>
@@ -61,8 +68,25 @@ export default function FeedbackPrompt() {
                 <label className="block text-sm font-medium">Ваш отзыв
                     <textarea name="message" required minLength={20} maxLength={2000} rows={3} className="mt-1 w-full resize-y rounded-md border border-gray-300 px-3 py-2 font-normal" />
                 </label>
+                <label className="flex items-start gap-2 text-xs text-gray-600 font-normal cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="consent"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                        required
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
+                    />
+                    <span>
+                        Я даю согласие на обработку персональных данных в соответствии с{' '}
+                        <Link href="/mentions-legales#privacy" className="text-indigo-600 underline hover:text-indigo-700">
+                            Политикой обработки персональных данных
+                        </Link>
+                        .
+                    </span>
+                </label>
                 {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-                <button disabled={saving} className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{saving ? 'Сохранение…' : 'Отправить отзыв'}</button>
+                <button type="submit" disabled={saving} className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{saving ? 'Сохранение…' : 'Отправить отзыв'}</button>
                 <button type="button" onClick={close} className="w-full py-1 text-sm text-gray-500 hover:text-gray-800">Не сейчас</button>
             </form>
         </aside>
